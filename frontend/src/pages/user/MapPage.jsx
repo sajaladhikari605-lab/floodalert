@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CircleMarker, MapContainer, Polyline, Popup, TileLayer, useMap } from 'react-leaflet'
+import { Hospital, MapPin, Radio, ShieldAlert } from 'lucide-react'
 import { alertService } from '../../services/alertService'
 import { locationService } from '../../services/locationService'
 import MonitoringStatus from '../../components/common/MonitoringStatus'
@@ -19,6 +20,13 @@ const BHARATPUR_BOUNDS = [
 ]
 const OVERPASS_URL = 'https://overpass-api.de/api/interpreter'
 const ROUTING_URL = 'https://router.project-osrm.org/route/v1/driving'
+const MAP_COLORS = {
+  monitored: '#34785d',
+  alert: '#b84232',
+  sample: '#bf862d',
+  hospital: '#8052a2',
+  user: '#3272b5',
+}
 
 const text = {
   en: {
@@ -48,6 +56,15 @@ const text = {
     noRoute: 'Choose a hospital to see its route on the map.',
     monitoringUnavailable: 'Monitoring status unavailable',
     mapLabel: 'Map of Bharatpur hospitals and monitored sites',
+    mapIntro: 'View monitored sites, public alerts, and nearby hospitals around Bharatpur.',
+    monitoredLegend: 'Monitored site',
+    alertLegend: 'Active alert',
+    sampleLegend: 'Sample reading',
+    hospitalLegend: 'Hospital',
+    userLegend: 'Your location',
+    mapKey: 'Map key',
+    siteCount: (count) => `${count} monitored ${count === 1 ? 'site' : 'sites'}`,
+    hospitalCount: (count) => `${count} ${count === 1 ? 'hospital' : 'hospitals'} found`,
   },
   ne: {
     heading: 'भरतपुर, चितवन',
@@ -76,6 +93,15 @@ const text = {
     noRoute: 'नक्सामा मार्ग हेर्न अस्पताल छान्नुहोस्।',
     monitoringUnavailable: 'अनुगमन अवस्था उपलब्ध छैन',
     mapLabel: 'भरतपुरका अस्पताल र अनुगमन स्थलको नक्सा',
+    mapIntro: 'भरतपुर वरपरका अनुगमन स्थल, सार्वजनिक चेतावनी र नजिकका अस्पताल हेर्नुहोस्।',
+    monitoredLegend: 'अनुगमन स्थल',
+    alertLegend: 'सक्रिय चेतावनी',
+    sampleLegend: 'नमूना मापन',
+    hospitalLegend: 'अस्पताल',
+    userLegend: 'तपाईंको स्थान',
+    mapKey: 'नक्सा सङ्केत',
+    siteCount: (count) => `${count} अनुगमन स्थल`,
+    hospitalCount: (count) => `${count} अस्पताल भेटिए`,
   },
 }
 
@@ -301,108 +327,136 @@ export default function MapPage() {
     : ''
 
   return (
-    <div>
-      <div className="label">{headingLabel}</div>
-      <h1 className="page-title" style={{ margin: '7px 0 18px' }}>{copy.mapTitle}</h1>
-      <MonitoringStatus status={summary} loading={loading} error={monitoringError} />
+    <div className="map-page">
+      <header className="map-page-heading">
+        <div>
+          <div className="map-page-kicker"><MapPin size={15} />{headingLabel}</div>
+          <h1 className="page-title">{copy.mapTitle}</h1>
+          <p>{copy.mapIntro}</p>
+        </div>
+        <div className="map-region-chip"><Radio size={15} /> {copy.heading.replace(', ', ' · ')}</div>
+      </header>
+      <div className="map-monitoring-status"><MonitoringStatus status={summary} loading={loading} error={monitoringError} /></div>
       {alertsError && <p className="form-error" role="status">{alertsError}</p>}
-      <div className="surface" style={{ overflow: 'hidden', height: 'min(520px, 60dvh)', minHeight: 300 }}>
-        <MapContainer
-          center={BHARATPUR_CENTER}
-          zoom={10}
-          maxBounds={BHARATPUR_BOUNDS}
-          maxBoundsViscosity={1}
-          style={{ height: '100%', width: '100%' }}
-          aria-label={copy.mapLabel}
-        >
-          <FocusLocations locations={locations} />
-          <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-          {locations.map((location) => {
-            const alertCount = alerts.filter((alert) => alert.location?._id === location._id).length
-            const isSynthetic = location.latestReading?.source === 'simulation'
-              || location.latestReading?.dataQuality?.quality === 'simulated'
-            const color = isSimulation || isSynthetic ? '#e4b341' : alertCount ? '#ef5a5a' : '#35baf2'
-            const displayName = formatAlertLocationName(location)
-            return <CircleMarker key={location._id} center={[location.latitude, location.longitude]} radius={alertCount ? 10 : 7} pathOptions={{ color, fillColor: color, fillOpacity: 0.75 }}>
-              <Popup>
-                <strong>{displayName}</strong><br />
-                {location.district || (isNepali ? 'जिल्ला उपलब्ध छैन' : 'District unavailable')}<br />
-                {isSynthetic
-                  ? (isNepali ? 'कृत्रिम प्रदर्शन मापन' : 'Synthetic demonstration reading')
-                  : location.isFresh
-                    ? `${isNepali ? 'मापन' : 'Reading'}: ${new Date(location.latestReading.recordedAt).toLocaleString()}`
-                    : (isNepali ? 'ताजा मापन उपलब्ध छैन' : 'No current reading')}<br />
-                {alertsError
-                  ? (isNepali ? 'चेतावनी संख्या उपलब्ध छैन' : 'Alert count unavailable')
-                  : `${alertCount} ${isNepali ? 'सक्रिय चेतावनी' : 'active system alert(s)'}`}
-              </Popup>
-            </CircleMarker>
-          })}
-          {hospitals.map((hospital) => <CircleMarker
-            key={hospital.id}
-            center={[hospital.latitude, hospital.longitude]}
-            radius={7}
-            pathOptions={{ color: '#db5cc6', fillColor: '#db5cc6', fillOpacity: 0.85 }}
-          >
-            <Popup><strong>{hospital.name}</strong><br />{copy.hospital} · Bharatpur</Popup>
-          </CircleMarker>)}
-          {userLocation && <CircleMarker
-            center={[userLocation.latitude, userLocation.longitude]}
-            radius={8}
-            pathOptions={{ color: '#fff', fillColor: '#2563eb', fillOpacity: 1 }}
-          >
-            <Popup>{isNepali ? 'तपाईंको स्थान' : 'Your location'}</Popup>
-          </CircleMarker>}
-          {route && <Polyline positions={route.coordinates} pathOptions={{ color: '#db5cc6', weight: 5 }} />}
-        </MapContainer>
-      </div>
-      <section className="surface" style={{ marginTop: 16, padding: 18 }}>
-        <h2 style={{ margin: '0 0 8px' }}>{copy.hospitalsTitle}</h2>
-        <p className="muted">{copy.hospitalsHelp}</p>
-        {hospitalsLoading && <p className="muted" role="status">{copy.loadingHospitals}</p>}
-        {hospitalsError && <div className="form-error" role="alert">
-          {hospitalsError === 'timeout' ? copy.hospitalTimeout : copy.locationError}
-          <button type="button" className="btn btn-secondary" onClick={() => {
-            setHospitalsLoading(true)
-            setHospitalsError('')
-            setHospitalRetry((value) => value + 1)
-          }} style={{ marginLeft: 8, width: 'auto' }}>{copy.retry}</button>
-        </div>}
-        {!userLocation && <button type="button" className="btn btn-secondary" onClick={findNearbyHospitals} disabled={locating}>
-          {locating ? copy.locating : copy.findHospitals}
-        </button>}
-        {locationError && <p className="form-error" role="alert">{locationError}</p>}
-        {userLocation && nearestHospitals.length === 0 && !hospitalsLoading && !hospitalsError && <p className="muted" role="status">{copy.noHospitals}</p>}
-        {userLocation && nearestHospitals.length > 0 && <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
-          {nearestHospitals.map((hospital) => (
-            <article key={hospital.id} style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                <div>
+      {!loading && locations.length === 0 && <p className="map-no-sites" role="status">{isNepali ? 'भरतपुर क्षेत्रमा अनुगमन स्थल उपलब्ध छैन।' : 'No monitored sites are available in Bharatpur.'}</p>}
+
+      <div className="map-workspace">
+        <section className="map-card" aria-label={copy.mapLabel}>
+          <div className="map-card-header">
+            <div><span className="label">{isNepali ? 'नक्सा दृश्य' : 'MAP VIEW'}</span><strong>{isNepali ? 'अनुगमन स्थल र सेवा' : 'Sites and services'}</strong></div>
+            <span className="map-site-count">{copy.siteCount(locations.length)}</span>
+          </div>
+          <div className="map-canvas">
+            <MapContainer
+              center={BHARATPUR_CENTER}
+              zoom={10}
+              maxBounds={BHARATPUR_BOUNDS}
+              maxBoundsViscosity={1}
+              style={{ height: '100%', width: '100%' }}
+              aria-label={copy.mapLabel}
+            >
+              <FocusLocations locations={locations} />
+              <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+              {locations.map((location) => {
+                const alertCount = alerts.filter((alert) => alert.location?._id === location._id).length
+                const isSynthetic = location.latestReading?.source === 'simulation'
+                  || location.latestReading?.dataQuality?.quality === 'simulated'
+                const color = isSimulation || isSynthetic
+                  ? MAP_COLORS.sample
+                  : alertCount
+                    ? MAP_COLORS.alert
+                    : MAP_COLORS.monitored
+                const displayName = formatAlertLocationName(location)
+                return <CircleMarker key={location._id} center={[location.latitude, location.longitude]} radius={alertCount ? 10 : 7} pathOptions={{ color, fillColor: color, fillOpacity: 0.85, weight: 2 }}>
+                  <Popup>
+                    <strong>{displayName}</strong><br />
+                    {location.district || (isNepali ? 'जिल्ला उपलब्ध छैन' : 'District unavailable')}<br />
+                    {isSynthetic
+                      ? (isNepali ? 'कृत्रिम प्रदर्शन मापन' : 'Synthetic demonstration reading')
+                      : location.isFresh
+                        ? `${isNepali ? 'मापन' : 'Reading'}: ${new Date(location.latestReading.recordedAt).toLocaleString()}`
+                        : (isNepali ? 'ताजा मापन उपलब्ध छैन' : 'No current reading')}<br />
+                    {alertsError
+                      ? (isNepali ? 'चेतावनी संख्या उपलब्ध छैन' : 'Alert count unavailable')
+                      : `${alertCount} ${isNepali ? 'सक्रिय चेतावनी' : 'active system alert(s)'}`}
+                  </Popup>
+                </CircleMarker>
+              })}
+              {hospitals.map((hospital) => <CircleMarker
+                key={hospital.id}
+                center={[hospital.latitude, hospital.longitude]}
+                radius={7}
+                pathOptions={{ color: MAP_COLORS.hospital, fillColor: MAP_COLORS.hospital, fillOpacity: 0.9, weight: 2 }}
+              >
+                <Popup><strong>{hospital.name}</strong><br />{copy.hospital} · Bharatpur</Popup>
+              </CircleMarker>)}
+              {userLocation && <CircleMarker
+                center={[userLocation.latitude, userLocation.longitude]}
+                radius={8}
+                pathOptions={{ color: '#fff', fillColor: MAP_COLORS.user, fillOpacity: 1, weight: 3 }}
+              >
+                <Popup>{isNepali ? 'तपाईंको स्थान' : 'Your location'}</Popup>
+              </CircleMarker>}
+              {route && <Polyline positions={route.coordinates} pathOptions={{ color: MAP_COLORS.hospital, weight: 5 }} />}
+            </MapContainer>
+            <div className="map-legend" aria-label={copy.mapKey}>
+              <strong>{copy.mapKey}</strong>
+              <span><i style={{ background: MAP_COLORS.monitored }} />{copy.monitoredLegend}</span>
+              <span><i style={{ background: MAP_COLORS.alert }} />{copy.alertLegend}</span>
+              <span><i style={{ background: MAP_COLORS.sample }} />{copy.sampleLegend}</span>
+              <span><i style={{ background: MAP_COLORS.hospital }} />{copy.hospitalLegend}</span>
+              {userLocation && <span><i style={{ background: MAP_COLORS.user }} />{copy.userLegend}</span>}
+            </div>
+          </div>
+        </section>
+
+        <aside className="map-hospitals-panel">
+          <div className="map-hospitals-heading">
+            <span className="map-hospital-icon"><Hospital size={19} /></span>
+            <div><div className="label">{isNepali ? 'आपतकालीन सेवा' : 'EMERGENCY SERVICES'}</div><h2>{copy.hospitalsTitle}</h2></div>
+          </div>
+          <p className="map-hospital-help">{copy.hospitalsHelp}</p>
+          {hospitalsLoading && <p className="map-hospital-status" role="status">{copy.loadingHospitals}</p>}
+          {!hospitalsLoading && !hospitalsError && <p className="map-hospital-status" role="status">{copy.hospitalCount(hospitals.length)}</p>}
+          {hospitalsError && <div className="form-error" role="alert">
+            {hospitalsError === 'timeout' ? copy.hospitalTimeout : copy.locationError}
+            <button type="button" className="btn btn-secondary" onClick={() => {
+              setHospitalsLoading(true)
+              setHospitalsError('')
+              setHospitalRetry((value) => value + 1)
+            }} style={{ marginTop: 10, width: 'auto' }}>{copy.retry}</button>
+          </div>}
+          {!userLocation && <button type="button" className="btn btn-primary map-find-button" onClick={findNearbyHospitals} disabled={locating}>
+            <MapPin size={16} />{locating ? copy.locating : copy.findHospitals}
+          </button>}
+          {locationError && <p className="form-error" role="alert">{locationError}</p>}
+          {userLocation && nearestHospitals.length === 0 && !hospitalsLoading && !hospitalsError && <p className="map-hospital-empty" role="status">{copy.noHospitals}</p>}
+          {userLocation && nearestHospitals.length > 0 && <div className="map-nearest-list">
+            {nearestHospitals.map((hospital, index) => (
+              <article key={hospital.id} className="map-nearest-item">
+                <span className="map-nearest-rank">{String(index + 1).padStart(2, '0')}</span>
+                <div className="map-nearest-details">
                   <strong>{hospital.name}</strong>
-                  <div className="muted">{new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(hospital.distance)} km · straight-line</div>
+                  <span>{new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(hospital.distance)} km · straight-line</span>
+                  {route?.hospitalId === hospital.id && <span className="map-route-summary" role="status">{copy.routeSummary(routeDistance, route.durationMinutes)}</span>}
                 </div>
                 <button
                   type="button"
-                  className="btn btn-secondary"
+                  className="map-route-button"
                   onClick={() => showRoute(hospital)}
                   disabled={Boolean(routeLoadingId)}
-                  style={{ width: 'auto' }}
                 >
                   {routeLoadingId === hospital.id ? copy.routing : copy.showRoute}
                 </button>
-              </div>
-              {route?.hospitalId === hospital.id && <p className="muted" role="status" style={{ marginBottom: 0 }}>
-                {copy.routeSummary(routeDistance, route.durationMinutes)}
-              </p>}
-            </article>
-          ))}
-        </div>}
-        {routeError && <p className="form-error" role="alert">{routeError}</p>}
-        {route && <p className="muted" role="status">{copy.routeDisclosure}</p>}
-        {!route && userLocation && <p className="muted">{copy.noRoute}</p>}
-        <small className="muted" style={{ display: 'block', marginTop: 12 }}>{copy.osmCredit}</small>
-      </section>
-      {!loading && locations.length === 0 && <p className="muted" role="status">{isNepali ? 'भरतपुर क्षेत्रमा अनुगमन स्थल उपलब्ध छैन।' : 'No monitored sites are available in Bharatpur.'}</p>}
+              </article>
+            ))}
+          </div>}
+          {routeError && <p className="form-error" role="alert">{routeError}</p>}
+          {route && <p className="map-privacy-note"><ShieldAlert size={15} />{copy.routeDisclosure}</p>}
+          {!route && userLocation && <p className="map-privacy-note">{copy.noRoute}</p>}
+          <small className="map-data-credit">{copy.osmCredit}</small>
+        </aside>
+      </div>
     </div>
   )
 }
