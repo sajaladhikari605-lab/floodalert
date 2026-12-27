@@ -6,7 +6,7 @@ const {
   sendMessage,
   synchronizeMessages,
 } = require('../../controllers/user/chatController');
-const { optionalAuthenticate } = require('../../middleware/authMiddleware');
+const { authenticate } = require('../../middleware/authMiddleware');
 const validateRequest = require('../../middleware/validateRequest');
 const {
   sendMessageSchema,
@@ -34,15 +34,6 @@ const syncLimiter = rateLimit({
   message: { message: 'Too many chat synchronization requests. Try again later.' },
 });
 
-const guestMessageLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 12,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: (req) => Boolean(req.user),
-  message: { message: 'Guest chat is temporarily rate-limited. Try again later.' },
-});
-
 const readLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 120,
@@ -51,10 +42,10 @@ const readLimiter = rateLimit({
   message: { message: 'Too many chat requests. Try again later.' },
 });
 
-router.use(optionalAuthenticate);
+router.use(authenticate);
 router.get('/conversations', readLimiter, validateRequest(conversationListQuerySchema, 'query'), getConversations);
-router.post('/send', messageLimiter, guestMessageLimiter, validateRequest(sendMessageSchema), sendMessage);
-router.post('/sync', syncLimiter, guestMessageLimiter, validateRequest(syncMessagesSchema), synchronizeMessages);
+router.post('/send', messageLimiter, validateRequest(sendMessageSchema), sendMessage);
+router.post('/sync', syncLimiter, validateRequest(syncMessagesSchema), synchronizeMessages);
 router.get(
   '/:conversationId/messages',
   readLimiter,

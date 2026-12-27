@@ -102,7 +102,7 @@ const createSocketServer = (httpServer, allowedOrigins) => {
     if (socket.data.userRole === 'admin') {
       socket.join('admins');
     }
-    socket.join('chat:public');
+    if (socket.data.userId) socket.join('chat:public');
     socket.join('alerts:public');
     socket.emit('connection:ready', {
       userId: socket.data.userId || null,

@@ -107,7 +107,7 @@ export default function LandingPage() {
           <p>{heroCopy}</p>
           <div className="landing-hero-actions">
             <Link className="btn btn-primary" to="/alerts">{isNepali ? 'चेतावनी हेर्नुहोस्' : 'View flood alerts'} <ArrowRight size={17} /></Link>
-            <Link className="btn btn-secondary" to={isAuthenticated ? '/report' : '/chat'}>{isAuthenticated ? (isNepali ? 'बाढी रिपोर्ट गर्नुहोस्' : 'Report flooding') : (isNepali ? 'समुदाय च्याट' : 'Community chat')}</Link>
+            <Link className="btn btn-secondary" to={isAuthenticated ? '/report' : '/chat'}>{isAuthenticated ? (isNepali ? 'बाढी रिपोर्ट गर्नुहोस्' : 'Report flooding') : (isNepali ? 'च्याटका लागि लगइन' : 'Sign in to chat')}</Link>
           </div>
           <div className="landing-trust-note">
             <ShieldAlert size={16} />
@@ -200,7 +200,7 @@ export default function LandingPage() {
 
       <section className="landing-community-cta">
         <div><div className="label">{isNepali ? 'समुदायको जानकारी महत्त्वपूर्ण छ' : 'COMMUNITY-LED INFORMATION'}</div><h2>{isNepali ? 'आफ्नो क्षेत्रको अवस्था साझा गर्नुहोस्।' : 'Your local knowledge matters.'}</h2><p>{isNepali ? 'अवलोकन साझा गर्नुहोस् वा समुदायसँग जोडिनुहोस्।' : 'Share an observation for review or connect with the community.'}</p></div>
-        <div className="landing-community-actions"><Link className="btn btn-primary" to={isAuthenticated ? '/report' : '/login'}>{isNepali ? 'रिपोर्ट गर्नुहोस्' : 'Report flooding'} <ArrowRight size={17} /></Link><Link className="btn btn-secondary" to="/chat">{isNepali ? 'समुदाय च्याट' : 'Join the community chat'}</Link></div>
+        <div className="landing-community-actions"><Link className="btn btn-primary" to={isAuthenticated ? '/report' : '/login'}>{isNepali ? 'रिपोर्ट गर्नुहोस्' : 'Report flooding'} <ArrowRight size={17} /></Link><Link className="btn btn-secondary" to="/chat">{isNepali ? 'च्याटका लागि लगइन' : (isAuthenticated ? 'Join the community chat' : 'Sign in to chat')}</Link></div>
       </section>
 
       <footer className="landing-footer">

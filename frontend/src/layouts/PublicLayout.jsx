@@ -9,7 +9,9 @@ export default function PublicLayout() {
   const [open, setOpen] = useState(false)
   const { isAuthenticated, user } = useAuth()
   const { language } = useLanguage()
-  const chatLabel = language === 'ne' ? 'आपतकालीन च्याट' : 'Emergency chat'
+  const chatLabel = language === 'ne'
+    ? (isAuthenticated ? 'आपतकालीन च्याट' : 'च्याटका लागि लगइन')
+    : (isAuthenticated ? 'Emergency chat' : 'Sign in to chat')
   const reportLabel = language === 'ne' ? 'बाढीको रिपोर्ट गर्नुहोस्' : 'Report flooding'
   const signInButtonLabel = language === 'ne' ? 'लगइन' : 'Sign in'
   const createAccountLabel = language === 'ne' ? 'खाता खोल्नुहोस्' : 'Create account'

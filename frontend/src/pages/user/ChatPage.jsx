@@ -7,19 +7,6 @@ import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/useLanguage'
 import { synchronizeOfflineData } from '../../offline/syncQueue'
 
-const GUEST_ID_KEY = 'flood_guest_chat_id'
-const GUEST_NAME_KEY = 'flood_guest_chat_name'
-
-const getGuestId = () => {
-  const storedId = localStorage.getItem(GUEST_ID_KEY)
-  if (storedId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(storedId)) {
-    return storedId
-  }
-  const guestId = crypto.randomUUID()
-  localStorage.setItem(GUEST_ID_KEY, guestId)
-  return guestId
-}
-
 const appendUniqueMessage = (messages, message) => {
   const duplicate = messages.some((item) => (
     (message._id && item._id === message._id)
@@ -46,23 +33,15 @@ export default function ChatPage() {
   const [conversation, setConversation] = useState(null)
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
-  const [guestId] = useState(getGuestId)
   const [ownMessageIds, setOwnMessageIds] = useState(() => new Set())
-  const [guestName, setGuestName] = useState(() => localStorage.getItem(GUEST_NAME_KEY) || '')
   const [error, setError] = useState('')
   const [usingCache, setUsingCache] = useState(false)
   const [roomLoading, setRoomLoading] = useState(true)
   const [messagesLoading, setMessagesLoading] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
   const [online, setOnline] = useState(navigator.onLine)
-  const { socket, connected } = useSocket({ allowGuest: true })
+  const { socket, connected } = useSocket()
   const messageListRef = useRef(null)
-
-  useEffect(() => {
-    const trimmedName = guestName.trim()
-    if (trimmedName) localStorage.setItem(GUEST_NAME_KEY, trimmedName)
-    else localStorage.removeItem(GUEST_NAME_KEY)
-  }, [guestName])
 
   useEffect(() => {
     const updateOnline = async () => {
@@ -155,7 +134,7 @@ export default function ChatPage() {
         setOwnMessageIds((previous) => new Set([
           ...previous,
           ...localMessages
-            .filter((message) => message.guestId === guestId)
+            .filter((message) => ['pending', 'failed'].includes(message.syncStatus))
             .map((message) => message.clientMessageId),
         ]))
         setUsingCache(false)
@@ -167,7 +146,7 @@ export default function ChatPage() {
         setOwnMessageIds((previous) => new Set([
           ...previous,
           ...cached
-            .filter((message) => message.guestId === guestId)
+            .filter((message) => ['pending', 'failed'].includes(message.syncStatus))
             .map((message) => message.clientMessageId),
         ]))
         setUsingCache(true)
@@ -177,7 +156,7 @@ export default function ChatPage() {
       if (active) setMessagesLoading(false)
     })
     return () => { active = false }
-  }, [conversation?._id, connected, guestId, refreshKey])
+  }, [conversation?._id, connected, refreshKey])
 
   useEffect(() => {
     if (!socket) return undefined
@@ -204,8 +183,6 @@ export default function ChatPage() {
       clientMessageId: crypto.randomUUID(),
       messageType: 'text',
       messageContent: draft.trim(),
-      guestId,
-      guestName: guestName.trim() || 'Guest',
     }
     if (!online) {
       const pending = { ...message, syncStatus: 'pending', createdAt: new Date().toISOString(), deliveryStatus: 'pending' }
@@ -270,22 +247,6 @@ export default function ChatPage() {
           </button>
         </div>
       </div>
-      {!user && <div className="surface" style={{ marginTop: 12, padding: 12 }}>
-        <label style={{ display: 'grid', gap: 6, maxWidth: 360 }}>
-          <span className="label">{isNepali ? 'देखिने नाम (वैकल्पिक)' : 'Display name (optional)'}</span>
-          <input
-            className="field"
-            value={guestName}
-            onChange={(event) => setGuestName(event.target.value.slice(0, 40))}
-            placeholder={isNepali ? 'अतिथि' : 'Guest'}
-            maxLength={40}
-            autoComplete="nickname"
-          />
-        </label>
-        <p className="muted" style={{ margin: '8px 0 0', fontSize: '.85rem' }}>
-          {isNepali ? 'आफ्नो फोन नम्बर, ठेगाना वा अन्य निजी विवरण साझा नगर्नुहोस्।' : 'Do not share phone numbers, addresses, or other private information in this public room.'}
-        </p>
-      </div>}
       {error && <div className={usingCache ? 'form-success' : 'form-error'} role={usingCache ? 'status' : 'alert'} style={{ margin: '12px 0' }}>{error}</div>}
       <section className="surface chat-panel" aria-label="Emergency chat messages">
         <div className="chat-message-list" ref={messageListRef} aria-live="polite">

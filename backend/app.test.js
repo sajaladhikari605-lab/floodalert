@@ -33,9 +33,10 @@ test('health and unknown-route responses are safe and API responses are not cach
   });
   assert.equal(unauthorizedAlertResponse.status, 401);
 
-  const guestChatValidationResponse = await fetch(`${baseUrl}/api/chat/conversations?limit=0`);
-  assert.equal(guestChatValidationResponse.status, 400);
-  assert.equal(guestChatValidationResponse.headers.get('cache-control'), 'no-store');
+  const unauthorizedChatResponse = await fetch(`${baseUrl}/api/chat/conversations?limit=0`);
+  assert.equal(unauthorizedChatResponse.status, 401);
+  assert.equal((await unauthorizedChatResponse.json()).message, 'Authentication required');
+  assert.equal(unauthorizedChatResponse.headers.get('cache-control'), 'no-store');
 
   const unauthorizedReportResponse = await fetch(`${baseUrl}/api/reports`, {
     method: 'POST',

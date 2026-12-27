@@ -34,7 +34,9 @@ export default function App() {
         <Route path="/alerts/:alertId" element={<AlertDetailPage />} />
         <Route path="/monitoring" element={<MonitoringPage />} />
         <Route path="/map" element={<MapPage />} />
-        <Route path="/chat" element={<ChatPage />} />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/chat" element={<ChatPage />} />
+        </Route>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
