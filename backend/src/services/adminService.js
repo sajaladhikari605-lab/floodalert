@@ -190,6 +190,9 @@ const reviewReport = async (actorId, reportId, verificationStatus) => {
   if (!report) {
     throw serviceError(404, 'REPORT_NOT_FOUND', 'Report not found');
   }
+  if (report.reportType === 'sos') {
+    throw serviceError(409, 'SOS_REQUIRES_RESOLUTION', 'SOS reports must be resolved, not reviewed');
+  }
   const fromStatus = report.verificationStatus;
   if (fromStatus !== verificationStatus) {
     report.verificationStatus = verificationStatus;

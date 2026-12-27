@@ -31,8 +31,8 @@ export default function AdminLayout() {
 
   return (
     <div className="app-shell admin-shell" style={{ display: 'grid', gridTemplateColumns: '220px minmax(0,1fr)' }}>
-      <aside className="admin-sidebar" style={{ height: '100vh', position: 'sticky', top: 0, borderRight: '1px solid var(--border)', background: '#091925', padding: 16 }}>
-        <NavLink to="/dashboard" style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#eff8fc', textDecoration: 'none', fontWeight: 850, padding: '8px 6px 22px' }}>
+      <aside className="admin-sidebar" style={{ height: '100vh', position: 'sticky', top: 0, borderRight: '1px solid var(--border)', background: '#fffefa', padding: 16 }}>
+        <NavLink to="/dashboard" style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#202720', textDecoration: 'none', fontWeight: 850, padding: '8px 6px 22px' }}>
           <Droplets size={20} /> Admin Console
         </NavLink>
         <nav style={{ display: 'grid', gap: 4 }}>

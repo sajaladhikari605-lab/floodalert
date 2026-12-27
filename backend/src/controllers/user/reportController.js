@@ -1,4 +1,10 @@
 const { submitFloodReport, syncFloodReports } = require('../../services/reportService');
+const {
+  startSos,
+  getActiveSos,
+  updateSosLocation,
+  resolveSos,
+} = require('../../services/sosService');
 
 const createReport = async (req, res) => {
   const result = await submitFloodReport(req.user.id, req.body);
@@ -21,7 +27,37 @@ const synchronizeReports = async (req, res) => {
   return res.status(200).json(summary);
 };
 
+const createSos = async (req, res) => {
+  const report = await startSos(req.user.id, req.body);
+  return res.status(201).json({ report, serverTime: new Date() });
+};
+
+const getActiveSosReport = async (req, res) => res.status(200).json({
+  report: await getActiveSos(req.user.id),
+});
+
+const updateSosReportLocation = async (req, res) => {
+  const report = await updateSosLocation(
+    req.user.id,
+    req.validated.params.reportId,
+    req.body
+  );
+  return res.status(200).json({ report, serverTime: new Date() });
+};
+
+const resolveUserSos = async (req, res) => {
+  const report = await resolveSos({
+    userId: req.user.id,
+    reportId: req.validated.params.reportId,
+  });
+  return res.status(200).json({ report, serverTime: new Date() });
+};
+
 module.exports = {
   createReport,
   synchronizeReports,
+  createSos,
+  getActiveSosReport,
+  updateSosReportLocation,
+  resolveUserSos,
 };

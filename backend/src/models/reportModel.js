@@ -88,7 +88,15 @@ const reportSchema = new mongoose.Schema({
       'road_blocked',
       'infrastructure_damage',
       'other',
+      'sos',
     ],
+  },
+  sosStatus: {
+    type: String,
+    enum: ['active', 'resolved'],
+  },
+  lastLocationAt: {
+    type: Date,
   },
   imageUrl: {
     type: String,
@@ -112,5 +120,13 @@ reportSchema.index(
 reportSchema.index({ verificationStatus: 1, createdAt: -1 });
 reportSchema.index({ 'location.locationId': 1, createdAt: -1 });
 reportSchema.index({ 'location.district': 1, createdAt: -1 });
+reportSchema.index(
+  { userId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { reportType: 'sos', sosStatus: 'active' },
+    name: 'one_active_sos_per_user',
+  }
+);
 
 module.exports = mongoose.model('Report', reportSchema);

@@ -1,6 +1,6 @@
-import { Droplets, Menu, MessageCircle, X } from 'lucide-react'
+import { Droplets, Home, Map, Menu, MessageCircle, Radar, TriangleAlert, FileText, LogIn, UserPlus, LayoutDashboard, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import LanguageSelect from '../components/common/LanguageSelect'
 import { useLanguage } from '../context/useLanguage'
@@ -25,31 +25,46 @@ export default function PublicLayout() {
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [open])
   return (
-    <div className="app-shell">
-      <header style={{ height: 68, borderBottom: '1px solid var(--border)', background: 'rgba(7,21,33,.94)', position: 'sticky', top: 0, zIndex: 50 }}>
-        <nav style={{ maxWidth: 1180, height: '100%', margin: 'auto', padding: '0 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#f4f9fc', textDecoration: 'none', fontWeight: 850 }}>
-            <span style={{ width: 38, height: 38, borderRadius: 10, background: '#12688e', display: 'grid', placeItems: 'center' }}><Droplets size={21} /></span>
-            Flood Alert Nepal
+    <div className="app-shell public-shell" style={{ display: 'grid', gridTemplateColumns: '220px minmax(0, 1fr)', minHeight: '100vh' }}>
+      <aside className="public-sidebar" style={{ height: '100vh', position: 'sticky', top: 0, borderRight: '1px solid var(--border)', background: '#fffefa', padding: 16, display: 'flex', flexDirection: 'column' }}>
+        <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 9, color: '#202720', textDecoration: 'none', fontWeight: 850, padding: '6px 6px 18px' }}>
+          <span style={{ width: 36, height: 36, borderRadius: 8, background: '#246b57', display: 'grid', placeItems: 'center', color: '#fff', flex: '0 0 auto' }}><Droplets size={19} /></span>
+          <span>Flood Alert Nepal</span>
+        </Link>
+        <nav style={{ display: 'grid', gap: 4 }}>
+          <NavLink to="/" end className="public-sidebar-link"><Home size={17} /> Home</NavLink>
+          <NavLink to="/alerts" className="public-sidebar-link"><TriangleAlert size={17} /> Alerts</NavLink>
+          <NavLink to="/map" className="public-sidebar-link"><Map size={17} /> Map</NavLink>
+          <NavLink to="/monitoring" className="public-sidebar-link"><Radar size={17} /> Monitoring</NavLink>
+          <NavLink to="/chat" className="public-sidebar-link"><MessageCircle size={17} /> {chatLabel}</NavLink>
+          {isAuthenticated
+            ? <>
+                <NavLink to="/report" className="public-sidebar-link"><FileText size={17} /> {reportLabel}</NavLink>
+                <NavLink to={user?.userRole === 'admin' ? '/admin' : '/dashboard'} className="public-sidebar-link"><LayoutDashboard size={17} /> {dashboardLabel}</NavLink>
+              </>
+            : <>
+                <NavLink to="/login" className="public-sidebar-link"><LogIn size={17} /> {signInButtonLabel}</NavLink>
+                <NavLink to="/register" className="public-sidebar-link"><UserPlus size={17} /> {createAccountLabel}</NavLink>
+              </>}
+        </nav>
+        <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+          <LanguageSelect />
+        </div>
+      </aside>
+      <div className="public-content" style={{ minWidth: 0 }}>
+        <header className="public-mobile-header" style={{ height: 60, borderBottom: '1px solid var(--border)', background: 'rgba(255,254,250,.96)', display: 'none', alignItems: 'center', justifyContent: 'space-between', padding: '0 12px', position: 'sticky', top: 0, zIndex: 50 }}>
+          <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#202720', textDecoration: 'none', fontWeight: 850 }}>
+            <span style={{ width: 34, height: 34, borderRadius: 8, background: '#246b57', display: 'grid', placeItems: 'center', color: '#fff' }}><Droplets size={18} /></span>
+            Flood Alert
           </Link>
-          <button className="btn btn-secondary" style={{ display: open ? 'none' : 'grid', placeItems: 'center', width: 46, padding: 0 }} aria-label={menuLabel} aria-expanded={open} onClick={() => setOpen(true)}>
+          <button className="btn btn-secondary" style={{ width: 44, minWidth: 44, height: 44, padding: 0 }} aria-label={menuLabel} aria-expanded={open} onClick={() => setOpen(true)}>
             <Menu size={19} />
           </button>
-          <div className="public-links" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-            <LanguageSelect />
-            <Link className="btn btn-secondary" to="/alerts">{language === 'ne' ? 'चेतावनी' : 'Alerts'}</Link>
-            <Link className="btn btn-secondary" to="/map">{language === 'ne' ? 'नक्सा' : 'Map'}</Link>
-            <Link className="btn btn-secondary" to="/monitoring">{language === 'ne' ? 'अनुगमन' : 'Monitoring'}</Link>
-            <Link className="btn btn-secondary" to="/chat"><MessageCircle size={16} />{chatLabel}</Link>
-            <a className="btn btn-secondary" href="/#how-it-works">{language === 'ne' ? 'कसरी काम गर्छ' : 'How it works'}</a>
-            {isAuthenticated
-              ? <><Link className="btn btn-secondary" to="/report">{reportLabel}</Link><Link className="btn btn-primary" to={user?.userRole === 'admin' ? '/admin' : '/dashboard'}>{dashboardLabel}</Link></>
-              : <><Link className="btn btn-secondary" to="/login">{signInButtonLabel}</Link><Link className="btn btn-primary" to="/register">{createAccountLabel}</Link></>}
-          </div>
-        </nav>
-      </header>
+        </header>
+        <Outlet />
+      </div>
       {open && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 80, background: '#071521', padding: 20 }}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 80, background: '#f3f1eb', color: '#202720', padding: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button className="btn btn-secondary" onClick={() => setOpen(false)} aria-label={closeMenuLabel}><X /></button></div>
           <div style={{ display: 'grid', gap: 12, marginTop: 24 }}>
             <LanguageSelect />
@@ -64,8 +79,33 @@ export default function PublicLayout() {
           </div>
         </div>
       )}
-      <Outlet />
-      <style>{`@media (max-width: 1200px) { .public-links { display: none !important; } } @media (min-width: 1201px) { nav > button { display: none !important; } }`}</style>
+      <style>{`
+        .public-sidebar-link {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          min-height: 44px;
+          padding: 0 10px;
+          border-radius: 8px;
+          color: #687269;
+          text-decoration: none;
+          font-weight: 720;
+        }
+        .public-sidebar-link:hover {
+          background: #f3f5ef;
+          color: #202720;
+        }
+        .public-sidebar-link.active {
+          color: #174737;
+          background: #edf3ed;
+          box-shadow: inset 3px 0 0 #246b57;
+        }
+        @media (max-width: 820px) {
+          .public-shell { grid-template-columns: 1fr !important; }
+          .public-sidebar { display: none !important; }
+          .public-mobile-header { display: flex !important; }
+        }
+      `}</style>
     </div>
   )
 }

@@ -5,6 +5,7 @@ const {
   clearSocketServer,
   notifyLocationAlert,
   notifyAdminsOfReport,
+  notifyAdminsOfSos,
   notifyPublicChatMessage,
 } = require('./realtimeNotificationService');
 const alertNotificationService = require('./alertNotificationService');
@@ -78,6 +79,85 @@ test('new-report notifications go to admins with a minimal payload', (context) =
     'reportId',
     'reportType',
     'verificationStatus',
+  ]);
+});
+
+test('SOS live location updates are sent only to admins', (context) => {
+  const calls = [];
+  setSocketServer({
+    to(room) {
+      return {
+        emit(eventName, payload) {
+          calls.push({ room, eventName, payload });
+        },
+      };
+    },
+  });
+  context.after(clearSocketServer);
+
+  const location = { latitude: 27.7, longitude: 85.3 };
+  const lastLocationAt = new Date('2026-12-25T12:00:00.000Z');
+  notifyAdminsOfSos({
+    _id: 'report-123',
+    location,
+    sosStatus: 'active',
+    lastLocationAt,
+    userId: 'private-user-id',
+  });
+
+  assert.deepEqual(calls, [{
+    room: 'admins',
+    eventName: 'sos:location',
+    payload: {
+      reportId: 'report-123',
+      location,
+      sosStatus: 'active',
+      lastLocationAt,
+    },
+  }]);
+});
+
+test('SOS resolution notifies admins and the affected user', (context) => {
+  const calls = [];
+  setSocketServer({
+    to(room) {
+      return {
+        emit(eventName, payload) {
+          calls.push({ room, eventName, payload });
+        },
+      };
+    },
+  });
+  context.after(clearSocketServer);
+
+  notifyAdminsOfSos({
+    _id: 'report-123',
+    userId: 'user-123',
+    location: { latitude: 27.7, longitude: 85.3 },
+    sosStatus: 'resolved',
+    lastLocationAt: new Date('2026-12-25T12:00:00.000Z'),
+  }, 'sos:resolved');
+
+  assert.deepEqual(calls.map(({ room, eventName, payload }) => ({
+    room,
+    eventName,
+    payload,
+  })), [
+    {
+      room: 'admins',
+      eventName: 'sos:resolved',
+      payload: {
+        reportId: 'report-123',
+        location: { latitude: 27.7, longitude: 85.3 },
+        sosStatus: 'resolved',
+        lastLocationAt: new Date('2026-12-25T12:00:00.000Z'),
+      },
+    },
+    {
+      room: 'user:user-123',
+      eventName: 'sos:resolved',
+      payload: { reportId: 'report-123', sosStatus: 'resolved' },
+    },
   ]);
 });
 

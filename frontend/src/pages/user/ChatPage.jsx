@@ -5,6 +5,7 @@ import { db } from '../../offline/db'
 import useSocket from '../../hooks/useSocket'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/useLanguage'
+import { synchronizeOfflineData } from '../../offline/syncQueue'
 
 const GUEST_ID_KEY = 'flood_guest_chat_id'
 const GUEST_NAME_KEY = 'flood_guest_chat_name'
@@ -64,7 +65,23 @@ export default function ChatPage() {
   }, [guestName])
 
   useEffect(() => {
-    const updateOnline = () => setOnline(navigator.onLine)
+    const updateOnline = async () => {
+      const isOnline = navigator.onLine
+      setOnline(isOnline)
+      if (!isOnline) return
+
+      try {
+        await synchronizeOfflineData()
+        setMessages((current) => current.map((message) => (
+          message.syncStatus === 'pending'
+            ? { ...message, syncStatus: 'synced', deliveryStatus: 'synced' }
+            : message
+        )))
+        setError('')
+      } catch {
+        setError('Saved messages are waiting for the server. Try refreshing when connectivity is stable.')
+      }
+    }
     window.addEventListener('online', updateOnline)
     window.addEventListener('offline', updateOnline)
     return () => {
@@ -91,11 +108,9 @@ export default function ChatPage() {
         setConversation(next)
         setError('')
       }
-      try {
-        await db.conversations.put(next)
-      } catch {
+      db.conversations.put(next).catch(() => {
         if (active) setError('Chat is connected, but this device could not save an offline copy.')
-      }
+      })
     }).catch(async (requestError) => {
       const cached = await db.conversations.toArray()
       const publicRoom = cached.find((item) => item.type === 'public')
@@ -224,11 +239,18 @@ export default function ChatPage() {
 
   const connectionLabel = connected ? 'Connected' : online ? 'Connecting…' : 'Offline'
   const isNepali = language === 'ne'
-  const refreshChat = () => {
+  const refreshChat = async () => {
     setRoomLoading(true)
     setMessagesLoading(true)
     setError('')
     setUsingCache(false)
+    if (navigator.onLine) {
+      try {
+        await synchronizeOfflineData()
+      } catch {
+        setError('Saved messages could not sync yet. Keep the page open with internet access and refresh again.')
+      }
+    }
     setRefreshKey((value) => value + 1)
   }
 

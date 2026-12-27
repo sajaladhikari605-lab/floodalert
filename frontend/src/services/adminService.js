@@ -8,6 +8,7 @@ export const adminService = {
   updateLocation: (locationId, data) => api.put(`/admin/locations/${locationId}`, data),
   reports: (params = {}) => api.get('/admin/reports', { params }),
   reviewReport: (reportId, verificationStatus) => api.put(`/admin/reports/${reportId}/review`, { verificationStatus }),
+  resolveSos: (reportId) => api.put(`/admin/reports/${reportId}/sos/resolve`, {}),
   readings: (params = {}) => api.get('/admin/readings', { params }),
   alerts: (params = {}) => api.get('/admin/alerts', { params }),
   createAlert: (data) => api.post('/admin/alerts', data),

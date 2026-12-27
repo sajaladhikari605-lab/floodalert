@@ -187,6 +187,7 @@ const reportsQuerySchema = z.object({
     'road_blocked',
     'infrastructure_damage',
     'other',
+    'sos',
   ]).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   beforeId: objectId.optional(),
@@ -195,6 +196,7 @@ const reportsQuerySchema = z.object({
 const reportReviewSchema = z.object({
   verificationStatus: z.enum(['pending', 'verified', 'rejected']),
 }).strict();
+const resolveSosSchema = z.object({}).strict();
 
 const readingsQuerySchema = z.object({
   locationId: objectId.optional(),
@@ -275,6 +277,7 @@ module.exports = {
   locationsQuerySchema,
   reportsQuerySchema,
   reportReviewSchema,
+  resolveSosSchema,
   readingsQuerySchema,
   alertsQuerySchema,
   createAlertSchema,

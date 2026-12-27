@@ -12,6 +12,13 @@ const initialForm = {
   safetyInstructions: '',
 }
 
+const severityOptions = [
+  ['low', 'Low — small danger'],
+  ['moderate', 'Moderate — some danger'],
+  ['high', 'High — serious danger'],
+  ['critical', 'Critical — extreme danger'],
+]
+
 const errorMessage = (error, fallback) => (
   error.response?.data?.message || error.message || fallback
 )
@@ -85,7 +92,7 @@ export default function AdminAlertsPage() {
         ...(safetyInstructions.length ? { safetyInstructions } : {}),
       })
       setForm((previous) => ({ ...previous, title: '', description: '', safetyInstructions: '' }))
-      setSuccess('Alert published to the public feed. Configured email and push notifications are also attempted for subscribers to this location.')
+      setSuccess('Warning is now public. Subscribers to this location may receive a notification.')
       setLoading(true)
       await loadData()
     } catch (requestError) {
@@ -103,7 +110,7 @@ export default function AdminAlertsPage() {
       await adminService.resolveAlert(alertId, resolutionReason)
       setResolvingId('')
       setResolutionReason('')
-      setSuccess('Alert resolved and removed from the active warnings.')
+      setSuccess('Warning closed. It no longer appears as active.')
       setLoading(true)
       await loadData()
     } catch (requestError) {
@@ -115,49 +122,50 @@ export default function AdminAlertsPage() {
     <div>
       <div className="label">Administration</div>
       <h1 className="page-title" style={{ margin: '7px 0 18px' }}>Flood alerts</h1>
-      <p className="muted">Publish a location-specific warning for the public. Alerts are not generated from the Narayani sample readings.</p>
+      <p className="muted">Choose where the danger is, how serious it is, and what people should do. Publish only confirmed information. Warnings are public and may notify subscribers.</p>
       {error && <div className="form-error" role="alert">{error}</div>}
       {success && <div className="form-success" role="status">{success}</div>}
 
       <div className="admin-alert-grid">
         <section className="surface" style={{ padding: 18 }}>
-          <h2 style={{ marginTop: 0 }}>Publish a flood warning</h2>
-          <p className="muted">Confirm the situation using a trusted source or direct local report before publishing. This app is not an official warning service. Publishing makes the alert public and triggers configured notices for location subscribers.</p>
+          <h2 style={{ marginTop: 0 }}>Send a flood warning</h2>
+          <p className="muted">Check the information first. This is not an official warning service. The warning will appear publicly, and people subscribed to that location may receive a notification.</p>
           <form onSubmit={publishAlert} style={{ display: 'grid', gap: 12 }}>
             <label>
-              <span className="label">Location</span>
+              <span className="label">Affected location</span>
               <select className="field" name="locationId" value={form.locationId} onChange={updateField} required>
                 <option value="">Choose a location</option>
                 {locations.map((location) => (
                   <option key={location._id} value={location._id}>
-                    [formatAlertLocationName(location), location.district, location.province].filter(Boolean).join(' · ')
+                    {[formatAlertLocationName(location), location.district, location.province].filter(Boolean).join(' · ')}
                   </option>
                 ))}
               </select>
-              {locations.length === 0 && !loading && <span className="muted">Add a location before publishing an alert.</span>}
+              {locations.length === 0 && !loading && <span className="muted">No locations available. Add a location before sending a warning.</span>}
             </label>
             <label>
-              <span className="label">Severity</span>
+              <span className="label">How serious is the danger?</span>
               <select className="field" name="severity" value={form.severity} onChange={updateField} required>
-                {['low', 'moderate', 'high', 'critical'].map((severity) => (
-                  <option key={severity} value={severity}>{severity[0].toUpperCase() + severity.slice(1)}</option>
+                {severityOptions.map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
                 ))}
               </select>
+              <span className="muted">Choose a level based on confirmed local information.</span>
             </label>
             <label>
-              <span className="label">Alert title</span>
-              <input className="field" name="title" value={form.title} onChange={updateField} minLength={2} maxLength={160} required />
+              <span className="label">Short warning title</span>
+              <input className="field" name="title" value={form.title} onChange={updateField} minLength={2} maxLength={160} required placeholder="Example: Flooding near the bridge" />
             </label>
             <label>
               <span className="label">What is happening?</span>
-              <textarea className="field" name="description" value={form.description} onChange={updateField} minLength={10} maxLength={2000} rows={4} required />
+              <textarea className="field" name="description" value={form.description} onChange={updateField} minLength={10} maxLength={2000} rows={4} required placeholder="Describe the danger and who may be affected." />
             </label>
             <label>
-              <span className="label">Safety instructions, one per line</span>
-              <textarea className="field" name="safetyInstructions" value={form.safetyInstructions} onChange={updateField} maxLength={5000} rows={3} placeholder="Optional. General safety guidance is included if left blank." />
+              <span className="label">What should people do? (optional)</span>
+              <textarea className="field" name="safetyInstructions" value={form.safetyInstructions} onChange={updateField} maxLength={5000} rows={3} placeholder="Write one action per line. General safety advice is used if left blank." />
             </label>
             <label>
-              <span className="label">Alert duration</span>
+              <span className="label">Keep this warning active for</span>
               <select className="field" name="expiresInHours" value={form.expiresInHours} onChange={updateField} required>
                 {[1, 3, 6, 12, 24, 48, 72].map((hours) => (
                   <option key={hours} value={hours}>{hours} {hours === 1 ? 'hour' : 'hours'}</option>
@@ -165,14 +173,14 @@ export default function AdminAlertsPage() {
               </select>
             </label>
             <button className="btn btn-primary" type="submit" disabled={submitting || loading || locations.length === 0} style={{ width: 'fit-content' }}>
-              {submitting ? 'Publishing…' : 'Publish alert'}
+              {submitting ? 'Sending…' : 'Send warning'}
             </button>
           </form>
         </section>
 
         <section>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
-            <h2 style={{ margin: 0 }}>Published alerts</h2>
+            <h2 style={{ margin: 0 }}>Warnings already sent</h2>
             <button className="btn btn-secondary" type="button" onClick={() => { setLoading(true); loadData() }} disabled={loading} style={{ width: 'auto' }}>Refresh</button>
           </div>
           {loading ? <div className="skeleton" style={{ height: 180 }} /> : alerts.length === 0 ? (
@@ -196,17 +204,17 @@ export default function AdminAlertsPage() {
                       resolvingId === alert._id ? (
                         <form onSubmit={(event) => resolveAlert(event, alert._id)} style={{ display: 'grid', gap: 8, marginTop: 12 }}>
                           <label>
-                            <span className="label">Reason for resolving</span>
+                            <span className="label">Why are you closing this warning?</span>
                             <input className="field" value={resolutionReason} onChange={(event) => setResolutionReason(event.target.value)} minLength={10} maxLength={500} required />
                           </label>
                           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                            <button className="btn btn-danger" type="submit" style={{ width: 'auto' }}>Resolve alert</button>
+                            <button className="btn btn-danger" type="submit" style={{ width: 'auto' }}>Close warning</button>
                             <button className="btn btn-secondary" type="button" onClick={() => setResolvingId('')} style={{ width: 'auto' }}>Cancel</button>
                           </div>
                         </form>
                       ) : (
                         <button className="btn btn-secondary" type="button" onClick={() => { setResolvingId(alert._id); setResolutionReason('') }} style={{ width: 'auto', marginTop: 10 }}>
-                          Resolve alert
+                          Close warning
                         </button>
                       )
                     )}

@@ -20,9 +20,13 @@ import AdminLocationsPage from './pages/admin/AdminLocationsPage'
 import AdminReportsPage from './pages/admin/AdminReportsPage'
 import AdminAlertsPage from './pages/admin/AdminAlertsPage'
 import AdminManagementPage from './pages/admin/AdminManagementPage'
+import { useAuth } from './context/AuthContext'
+import { SOSProvider } from './context/SOSContext'
 
 export default function App() {
+  const { token } = useAuth()
   return (
+    <SOSProvider key={token || 'guest'}>
     <Routes>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<LandingPage />} />
@@ -57,5 +61,6 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </SOSProvider>
   )
 }

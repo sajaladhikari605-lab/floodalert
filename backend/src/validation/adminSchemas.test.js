@@ -6,6 +6,7 @@ const {
   createAlertSchema,
   correctAlertSchema,
   usersQuerySchema,
+  reportsQuerySchema,
 } = require('./adminSchemas');
 
 const validLocation = {
@@ -107,4 +108,8 @@ test('admin alert publishing validates location, severity, duration, and public 
     ...validAlert,
     safetyInstructions: Array.from({ length: 11 }, () => 'Move to higher ground.'),
   }).success, false);
+});
+
+test('admin report filtering includes SOS alerts', () => {
+  assert.equal(reportsQuerySchema.safeParse({ reportType: 'sos' }).success, true);
 });

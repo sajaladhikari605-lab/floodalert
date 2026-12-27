@@ -29,6 +29,7 @@ For a local-only demonstration, set `FLOOD_DATA_MODE=simulation`, configure synt
 - Emergency instructions: `GET /api/alerts/instructions`
 - Public monitored-location discovery: `GET /api/locations` and `GET /api/locations/:locationId`
 - User reports and offline report upload: `POST /api/reports` and `POST /api/reports/sync`
+- User SOS: `POST /api/reports/sos` with current coordinates, `GET /api/reports/sos/active`, and authenticated location updates at `PUT /api/reports/sos/:reportId/location`; users or admins can resolve active SOS reports
 - One shared emergency chat for guests, authenticated users, and admins, with ordered retrieval, offline upload, and rate-limited guest posting: `/api/chat`
 - Location-specific email preferences and push subscription registration: `/api/notifications/locations`
 - Admin overview/users/locations/reports/readings/alerts/audit activity and delivery status: `/api/admin`
@@ -36,6 +37,7 @@ For a local-only demonstration, set `FLOOD_DATA_MODE=simulation`, configure synt
 
 Alert responses include server timestamps and an incremental `meta.syncCursor`; use it as the pair `updatedSince` and `afterId` on the next request, including when the server returned no further pages. Alert and API responses use `Cache-Control: no-store`. A PWA may store data locally, but it must display the retrieval time and clearly mark cached data as stale/offline rather than live.
 Reports can identify a saved location, a coordinate pair, or a district/province. District-level reports intentionally have no precise map coordinates.
+SOS reports appear in the admin reports list. While an SOS is active, the user's browser shares location updates with authenticated admins over the private `admins` Socket.IO room; the user can end sharing by resolving the SOS. Browser geolocation permission and an internet connection are required for live updates.
 
 Chat clients should keep unsent messages in IndexedDB with a stable UUID `clientMessageId`, then submit them through `/api/chat/sync` once connected. Guest messages include a stable guest UUID and optional display name; they do not create user accounts. The shared room is visible to everyone, so guests should not post phone numbers, addresses, or other private information. Reports remain authenticated and are reviewed by administrators. Socket.IO broadcasts new messages to all connected chat clients. Devices that are fully disconnected from the internet need a separate local-network or peer-to-peer transport.
 

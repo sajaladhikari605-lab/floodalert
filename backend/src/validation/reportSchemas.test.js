@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {
   createReportSchema,
   syncReportsSchema,
+  sosLocationSchema,
 } = require('./reportSchemas');
 
 const validReport = {
@@ -54,4 +55,11 @@ test('report synchronization rejects duplicate client IDs in one batch', () => {
   assert.equal(syncReportsSchema.safeParse({
     reports: [validReport, { ...validReport, description: 'A second description for same ID' }],
   }).success, false);
+});
+
+test('SOS location validation requires finite coordinates within geographic bounds', () => {
+  assert.equal(sosLocationSchema.safeParse({ latitude: 27.7, longitude: 85.3 }).success, true);
+  assert.equal(sosLocationSchema.safeParse({ latitude: 91, longitude: 85.3 }).success, false);
+  assert.equal(sosLocationSchema.safeParse({ latitude: 27.7 }).success, false);
+  assert.equal(sosLocationSchema.safeParse({ latitude: 27.7, longitude: 85.3, userId: 'spoofed' }).success, false);
 });

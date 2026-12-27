@@ -8,6 +8,7 @@ const {
   updateLocation,
   listReports,
   reviewReport,
+  resolveSosReport,
   listReadings,
   listAlerts,
   createAlert,
@@ -25,6 +26,7 @@ const {
   locationsQuerySchema,
   reportsQuerySchema,
   reportReviewSchema,
+  resolveSosSchema,
   readingsQuerySchema,
   alertsQuerySchema,
   createAlertSchema,
@@ -71,6 +73,13 @@ router.put(
   validateRequest(reportIdParamsSchema, 'params'),
   validateRequest(reportReviewSchema),
   reviewReport
+);
+router.put(
+  '/reports/:reportId/sos/resolve',
+  adminWriteLimiter,
+  validateRequest(reportIdParamsSchema, 'params'),
+  validateRequest(resolveSosSchema),
+  resolveSosReport
 );
 router.get('/readings', validateRequest(readingsQuerySchema, 'query'), listReadings);
 router.get('/alerts', validateRequest(alertsQuerySchema, 'query'), listAlerts);

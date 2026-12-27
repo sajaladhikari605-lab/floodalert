@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { MapPin } from 'lucide-react'
+import { MapPin, Siren } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { locationService } from '../../services/locationService'
 import { reportService } from '../../services/reportService'
 import { db } from '../../offline/db'
 import { useAuth } from '../../context/AuthContext'
 import { nepalProvinces } from '../../data/nepalProvinces'
+import { useSOS } from '../../context/SOSContext'
 
 const types = ['flooding','rising_water','heavy_rainfall','road_blocked','infrastructure_damage','other']
 const districts = nepalProvinces.flatMap((province) => (
@@ -25,6 +26,14 @@ export default function ReportPage() {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const { user } = useAuth()
+  const {
+    activeSos,
+    loadingSos,
+    sosError,
+    sosLocationError,
+    startSos,
+    resolveSos,
+  } = useSOS()
   const locationChoices = [
     ...districts.map((item) => ({
       value: `district:${item.district}`,
@@ -152,6 +161,23 @@ export default function ReportPage() {
   return (
     <div>
       <div className="label">Community report</div><h1 className="page-title" style={{ margin: '7px 0 18px' }}>Report flooding</h1>
+      <section className="surface" aria-labelledby="sos-heading" style={{ maxWidth: 720, padding: 22, marginBottom: 16, borderColor: activeSos ? '#ef4444' : undefined }}>
+        <h2 id="sos-heading" style={{ margin: '0 0 8px', fontSize: '1.2rem' }}>Emergency SOS</h2>
+        <p className="muted" style={{ margin: '0 0 14px' }}>
+          In immediate danger, send your current location to administrators. Keep location sharing enabled while the SOS is active. Contact local emergency services too.
+        </p>
+        {loadingSos && <div className="muted" role="status">Checking SOS status…</div>}
+        {!loadingSos && !activeSos && <button type="button" className="btn btn-danger" onClick={startSos}>
+          <Siren size={18} /> Send SOS with my location
+        </button>}
+        {activeSos && <div role="status" style={{ display: 'grid', gap: 10 }}>
+          <strong style={{ color: '#f87171' }}>SOS sent — administrators have been notified.</strong>
+          <span className="muted">Your latest location is shared while this alert is active.</span>
+          <button type="button" className="btn btn-secondary" onClick={resolveSos}>I’m safe — close SOS</button>
+        </div>}
+        {sosError && <p className="form-error" role="alert" style={{ marginBottom: 0 }}>{sosError}</p>}
+        {sosLocationError && activeSos && <p className="form-error" role="alert" style={{ marginBottom: 0 }}>{sosLocationError}</p>}
+      </section>
       <div className="surface" style={{ maxWidth: 720, padding: 22 }}>
         <p className="muted" style={{ marginTop: 0 }}>Community reports are not official automatic flood alerts. They are reviewed by administrators before verification.</p>
         {message && <div className="form-success" role="status" style={{ marginBottom: 14 }}>{message}</div>}

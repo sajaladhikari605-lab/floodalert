@@ -1,5 +1,6 @@
 const adminService = require('../../services/adminService');
 const { presentAlert } = require('../../services/alertPresentation');
+const { resolveSos } = require('../../services/sosService');
 
 const getOverview = async (req, res) => res.status(200).json({
   overview: await adminService.getOverview(),
@@ -37,6 +38,14 @@ const reviewReport = async (req, res) => {
     req.validated.params.reportId,
     req.body.verificationStatus
   );
+  return res.status(200).json({ report, serverTime: new Date() });
+};
+
+const resolveSosReport = async (req, res) => {
+  const report = await resolveSos({
+    actorId: req.user.id,
+    reportId: req.validated.params.reportId,
+  });
   return res.status(200).json({ report, serverTime: new Date() });
 };
 
@@ -96,6 +105,7 @@ module.exports = {
   updateLocation,
   listReports,
   reviewReport,
+  resolveSosReport,
   listReadings,
   listAlerts,
   createAlert,

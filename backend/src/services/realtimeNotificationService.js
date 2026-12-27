@@ -41,6 +41,28 @@ const notifyAdminsOfReport = (report) => {
   });
 };
 
+const notifyAdminsOfSos = (report, eventName = 'sos:location') => {
+  const io = requireSocketServer();
+  const payload = {
+    reportId: report._id.toString(),
+    location: report.location,
+    sosStatus: report.sosStatus,
+    lastLocationAt: report.lastLocationAt,
+  };
+  io.to('admins').emit(eventName, payload);
+  if (eventName === 'sos:resolved') {
+    const userId = report.userId && report.userId._id
+      ? report.userId._id
+      : report.userId;
+    if (userId) {
+      io.to(`user:${userId.toString()}`).emit(eventName, {
+        reportId: payload.reportId,
+        sosStatus: payload.sosStatus,
+      });
+    }
+  }
+};
+
 const getPlainObject = (document) => (
   typeof document.toObject === 'function' ? document.toObject() : document
 );
@@ -57,5 +79,6 @@ module.exports = {
   clearSocketServer,
   notifyLocationAlert,
   notifyAdminsOfReport,
+  notifyAdminsOfSos,
   notifyPublicChatMessage,
 };

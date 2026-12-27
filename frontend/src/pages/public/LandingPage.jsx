@@ -99,80 +99,114 @@ export default function LandingPage() {
   ]
 
   return (
-    <main>
-      <section style={{ maxWidth: 1180, margin: 'auto', minHeight: 520, padding: '72px 20px 54px', display: 'grid', gridTemplateColumns: 'minmax(0,1.15fr) minmax(300px,.85fr)', gap: 42, alignItems: 'center' }}>
-        <div>
-          <div className="badge" style={{ color: '#f3d68c', background: 'rgba(224,178,42,.10)', borderColor: 'rgba(224,178,42,.28)' }}><Radio size={14} /> {isSimulation ? (isNepali ? 'नारायणी नमूना स्थल · चितवन' : 'Narayani sample site · Chitwan') : (isNepali ? 'नेपालका लागि बाढी जानकारी' : 'Flood information for Nepal')}</div>
-          <h1 style={{ margin: '18px 0 16px', color: '#f5fbff', fontSize: 'clamp(2.5rem,6vw,4.6rem)', lineHeight: .98, letterSpacing: '-0.055em', maxWidth: 760 }}>{isNepali ? <>बाढीसम्बन्धी जानकारी<br /><span style={{ color: '#35baf2' }}>एकै ठाउँमा।</span></> : <>Flood information<br /><span style={{ color: '#35baf2' }}>in one place.</span></>}</h1>
-          <p style={{ color: '#a7bdcb', maxWidth: 650, fontSize: 'clamp(1rem,2vw,1.17rem)', lineHeight: 1.7 }}>{heroCopy}</p>
-          <div style={{ display: 'flex', gap: 10, marginTop: 28, flexWrap: 'wrap' }}>
-            <Link className="btn btn-primary" to="/alerts">{isNepali ? 'चेतावनी हेर्नुहोस्' : 'Check alerts'} <ArrowRight size={17} /></Link>
-            <Link className="btn btn-secondary" to="/chat">{isNepali ? 'समुदाय च्याट' : 'Community chat'}</Link>
-            <Link className="btn btn-secondary" to={isAuthenticated ? '/report' : '/login'}>{isAuthenticated ? (isNepali ? 'बाढी रिपोर्ट गर्नुहोस्' : 'Report flooding') : (isNepali ? 'रिपोर्ट गर्न लगइन' : 'Sign in to report')}</Link>
+    <main className="landing-page">
+      <section className="landing-hero">
+        <div className="landing-hero-copy">
+          <div className="landing-eyebrow"><span className="landing-eyebrow-dot" />{isSimulation ? (isNepali ? 'नारायणी नमूना स्थल · चितवन' : 'Narayani sample site · Chitwan') : (isNepali ? 'नेपालका लागि बाढी जानकारी' : 'Flood information for Nepal')}</div>
+          <h1>{isNepali ? <>बाढीसम्बन्धी जानकारी <span>एकै ठाउँमा।</span></> : <>Know the risk.<br /><span>Act early.</span></>}</h1>
+          <p>{heroCopy}</p>
+          <div className="landing-hero-actions">
+            <Link className="btn btn-primary" to="/alerts">{isNepali ? 'चेतावनी हेर्नुहोस्' : 'View flood alerts'} <ArrowRight size={17} /></Link>
+            <Link className="btn btn-secondary" to={isAuthenticated ? '/report' : '/chat'}>{isAuthenticated ? (isNepali ? 'बाढी रिपोर्ट गर्नुहोस्' : 'Report flooding') : (isNepali ? 'समुदाय च्याट' : 'Community chat')}</Link>
+          </div>
+          <div className="landing-trust-note">
+            <ShieldAlert size={16} />
+            <span>{isNepali ? 'सुरक्षा जानकारी स्थानीय निकायको निर्देशनको विकल्प होइन।' : 'Use alongside guidance from your local authorities.'}</span>
           </div>
         </div>
-        <div className="surface" style={{ padding: 18 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <div><div className="label">{isNepali ? 'अहिलेको अवस्था' : 'Current status'}</div><h2 style={{ margin: '5px 0 0', fontSize: '1.1rem' }}>{isNepali ? 'बाढी चेतावनी' : 'Flood alerts'}</h2></div>
+
+        <div className="landing-status-card">
+          <div className="landing-river-art" aria-hidden="true">
+            <div className="landing-art-caption"><span>NEPAL · RIVER WATCH</span><span className="landing-art-mark"><Radio size={13} /> BASIN OVERVIEW</span></div>
+            <svg viewBox="0 0 600 250" role="presentation" focusable="false">
+              <path className="topography-line" d="M-20 70C75 8 125 130 226 75S385 24 470 80s118 55 158 12" />
+              <path className="topography-line" d="M-15 105C76 43 126 165 228 110S385 59 470 115s118 55 158 12" />
+              <path className="topography-line" d="M-10 140C81 78 131 200 233 145S390 94 475 150s118 55 158 12" />
+              <path className="topography-line" d="M-5 175C86 113 136 235 238 180S395 129 480 185s118 55 158 12" />
+              <path className="river-line-shadow" d="M-10 205C80 176 135 87 229 118s146 79 222 36 112-86 162-67" />
+              <path className="river-line" d="M-10 205C80 176 135 87 229 118s146 79 222 36 112-86 162-67" />
+              <circle className="river-point" cx="230" cy="118" r="7" />
+              <circle className="river-point river-point-secondary" cx="450" cy="154" r="5" />
+            </svg>
+            <div className="landing-art-location"><MapPin size={14} /> {isSimulation ? 'Narayani · Chitwan' : (isNepali ? 'स्थानीय अवलोकन' : 'Local observations')}</div>
           </div>
-          {loading && <div className="skeleton" style={{ height: 210 }} />}
-          {!loading && <MonitoringStatus status={monitoring} error={monitoringError} />}
-          {!loading && alertsError && <div className="form-error" role="alert">{alertsError}</div>}
-          {!loading && !alertsError && alerts.length === 0 && (
-            <div className="empty-state">
-              {isSimulation
-                ? (isNepali ? 'अहिले कुनै प्रशासकीय चेतावनी प्रकाशित छैन। नमूना मापनले हालको जोखिम पुष्टि गर्दैन; स्थानीय निकायको सूचना हेर्नुहोस्।' : 'No administrator alerts are currently published. Sample readings cannot confirm current risk; check local authority updates.')
-                : hasLiveMonitoring
-                  ? (isNepali ? 'हालका अनुगमन मापनबाट सक्रिय चेतावनी छैन।' : 'No active alerts are reported by current monitored readings.')
-                  : (isNepali ? 'अहिले कुनै चेतावनी प्रकाशित छैन। हालको जोखिम पुष्टि गर्न सकिँदैन; स्थानीय निकायको निर्देशन पालना गर्नुहोस्।' : 'No public alerts are currently published. Current conditions cannot be confirmed; follow local authority instructions.')}
+          <div className="landing-status-content">
+            <div className="landing-status-heading">
+              <div><div className="label">{isNepali ? 'अनुगमनको अवस्था' : 'MONITORING STATUS'}</div><h2>{isNepali ? 'अहिलेको अवस्था' : 'At a glance'}</h2></div>
+              <Link to="/monitoring" aria-label={isNepali ? 'अनुगमन विवरण हेर्नुहोस्' : 'View monitoring details'}><ArrowRight size={18} /></Link>
             </div>
-          )}
-          {!loading && alerts.map((alert) => (
-            <Link to={`/alerts/${alert._id}`} key={alert._id} style={{ display: 'grid', gap: 7, color: 'inherit', textDecoration: 'none', borderTop: '1px solid var(--border)', padding: '13px 2px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><strong>{alert.title}</strong><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><span className="badge">{alert.source === 'admin' ? 'Admin-issued' : 'Automated'}</span><AlertBadge severity={alert.severity} /></div></div>
-              <span className="muted" style={{ fontSize: '.85rem' }}>{formatAlertLocationName(alert.location)} · {alert.location?.district || ''}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section style={{ maxWidth: 1180, margin: 'auto', padding: '28px 20px' }}>
-        <div className="surface" style={{ padding: 22 }}>
-          <div className="label">{isNepali ? 'सामान्य सुरक्षा जानकारी' : 'General safety guidance'}</div>
-          <h2 style={{ margin: '7px 0 12px' }}>{language === 'ne' ? 'अहिले बाढी आइरहेको छ भने' : 'If flooding is happening now'}</h2>
-          {instructionsError && <p className="muted" role="status">{isNepali ? 'सुरक्षा जानकारी उपलब्ध भएन। स्थानीय निकायको निर्देशन पालना गर्नुहोस्।' : instructionsError}</p>}
-          {(isNepali ? nepaliInstructions : instructions).length > 0 && (
-            <>
-              <ul style={{ paddingLeft: 22, lineHeight: 1.8 }}>
-                {(isNepali ? nepaliInstructions : instructions).map((instruction) => <li key={instruction}>{instruction}</li>)}
-              </ul>
-              <p className="muted" style={{ marginBottom: 0 }}>
-                {isNepali
-                  ? 'यो सामान्य जानकारी हो; स्थानीय निकाय तथा आपतकालीन सेवाको निर्देशन पालना गर्नुहोस्।'
-                  : 'General guidance only; follow your local authorities and emergency services.'}
-              </p>
-            </>
-          )}
-        </div>
-      </section>
-
-      <section id="how-it-works" style={{ borderTop: '1px solid var(--border)', background: 'rgba(13,33,50,.38)' }}>
-        <div style={{ maxWidth: 1180, margin: 'auto', padding: '64px 20px' }}>
-          <div style={{ marginBottom: 28 }}><div className="label">{isNepali ? 'कसरी प्रयोग गर्ने' : 'Using this service'}</div><h2 style={{ fontSize: 'clamp(1.7rem,4vw,2.5rem)', margin: '8px 0' }}>{isNepali ? 'तीन उपयोगी कदम' : 'Three practical steps'}</h2></div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 14 }}>
-            {howItWorks.map(([Icon, title, text]) => <article className="surface" key={title} style={{ padding: 22 }}><Icon color="#35baf2" /><h3 style={{ margin: '14px 0 8px' }}>{title}</h3><p className="muted" style={{ lineHeight: 1.7 }}>{text}</p></article>)}
+            {loading && <div className="skeleton" style={{ height: 120 }} />}
+            {!loading && <MonitoringStatus status={monitoring} error={monitoringError} />}
+            {!loading && alertsError && <div className="form-error" role="alert">{alertsError}</div>}
+            {!loading && !alertsError && alerts.length === 0 && (
+              <div className="landing-alert-empty">
+                <span className="landing-alert-empty-icon"><BellRing size={17} /></span>
+                <p>{isSimulation
+                  ? (isNepali ? 'कुनै प्रशासकीय चेतावनी प्रकाशित छैन। नमूना मापनले हालको जोखिम पुष्टि गर्दैन; स्थानीय निकायको सूचना हेर्नुहोस्।' : 'No official alerts are published. Sample readings cannot confirm current risk; check local authority updates.')
+                  : hasLiveMonitoring
+                    ? (isNepali ? 'हालका अनुगमन मापनबाट सक्रिय चेतावनी छैन।' : 'No active alerts are reported by current monitored readings.')
+                    : (isNepali ? 'हालको जोखिम पुष्टि गर्न सकिँदैन। स्थानीय निकायको निर्देशन पालना गर्नुहोस्।' : 'Current conditions cannot be confirmed. Follow local authority guidance.')}</p>
+              </div>
+            )}
+            {!loading && alerts.map((alert) => (
+              <Link to={`/alerts/${alert._id}`} key={alert._id} className="landing-alert-link">
+                <div><strong>{alert.title}</strong><span>{formatAlertLocationName(alert.location)} · {alert.location?.district || ''}</span></div>
+                <AlertBadge severity={alert.severity} />
+              </Link>
+            ))}
           </div>
         </div>
       </section>
 
-      <section style={{ maxWidth: 1180, margin: 'auto', padding: '64px 20px' }}>
-        <div className="landing-feature-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 14 }}>
-          {featureItems.map(([Icon, text]) => <div className="surface" key={text} style={{ padding: 18, display: 'flex', alignItems: 'center', gap: 10 }}><Icon size={20} color="#35baf2" /><strong>{text}</strong></div>)}
+      <section className="landing-safety-section">
+        <div className="landing-section-heading">
+          <div><div className="label">{isNepali ? 'सुरक्षा जानकारी' : 'BE PREPARED'}</div><h2>{isNepali ? 'बाढी आइरहेको छ भने' : 'If flooding is happening now'}</h2></div>
+          <p>{isNepali ? 'सुरक्षित रहन यी कदम चाल्नुहोस्।' : 'A few important steps to help keep you safe.'}</p>
+        </div>
+        <div className="landing-safety-card">
+          <div className="landing-safety-intro">
+            <span className="landing-safety-icon"><ShieldAlert size={23} /></span>
+            <h3>{isNepali ? 'पहिले आफ्नो सुरक्षा' : 'Your safety comes first'}</h3>
+            <p>{isNepali ? 'स्थानीय निकाय तथा आपतकालीन सेवाको निर्देशन पालना गर्नुहोस्।' : 'Follow instructions from local authorities and emergency services.'}</p>
+            <div className="landing-guidance-note">{isNepali ? 'सामान्य जानकारी मात्र' : 'General guidance only'}</div>
+          </div>
+          <div className="landing-safety-list">
+            {instructionsError && <p className="muted" role="status">{isNepali ? 'सुरक्षा जानकारी उपलब्ध भएन। स्थानीय निकायको निर्देशन पालना गर्नुहोस्।' : instructionsError}</p>}
+            {(isNepali ? nepaliInstructions : instructions).map((instruction, index) => (
+              <div className="landing-safety-item" key={instruction}><span>{String(index + 1).padStart(2, '0')}</span><p>{instruction}</p></div>
+            ))}
+          </div>
         </div>
       </section>
 
-      <footer style={{ borderTop: '1px solid var(--border)', padding: '28px 20px', color: '#91aabd', textAlign: 'center' }}>{isNepali ? 'नेपाल बाढी सचेतना · बाढी सूचना र समुदायको अवलोकन' : 'Nepal Flood Alert · Flood information and community observations'}</footer>
-      <style>{`@media (max-width: 900px) { main section:first-child { grid-template-columns: 1fr !important; } main section:nth-child(2) div > div:last-child, main section:nth-child(3) div { grid-template-columns: repeat(2,minmax(0,1fr)) !important; } } @media (max-width: 540px) { main section:nth-child(2) div > div:last-child, main section:nth-child(3) div { grid-template-columns: 1fr !important; } }`}</style>
+      <section className="landing-steps-section" id="how-it-works">
+        <div className="landing-section-heading">
+          <div><div className="label">{isNepali ? 'कसरी प्रयोग गर्ने' : 'A SIMPLE WAY TO STAY INFORMED'}</div><h2>{isNepali ? 'तीन उपयोगी कदम' : 'Information that helps you act'}</h2></div>
+          <p>{isNepali ? 'जाँच्नुहोस्, बुझ्नुहोस् र साझा गर्नुहोस्।' : 'Check what is happening, understand the situation, and share what you see.'}</p>
+        </div>
+        <div className="landing-steps-grid">
+          {howItWorks.map(([Icon, title, text], index) => <article className="landing-step-card" key={title}><div className="landing-step-top"><span>0{index + 1}</span><Icon size={20} /></div><h3>{title}</h3><p>{text}</p></article>)}
+        </div>
+      </section>
+
+      <section className="landing-features">
+        <div className="landing-section-heading">
+          <div><div className="label">{isNepali ? 'समुदायका लागि बनाइएको' : 'MADE FOR LOCAL COMMUNITIES'}</div><h2>{isNepali ? 'स्थानीय जानकारी, उपयोगी उपकरण' : 'Useful tools, built around local needs'}</h2></div>
+        </div>
+        <div className="landing-feature-grid">
+          {featureItems.map(([Icon, text]) => <div className="landing-feature-item" key={text}><span><Icon size={19} /></span><strong>{text}</strong></div>)}
+        </div>
+      </section>
+
+      <section className="landing-community-cta">
+        <div><div className="label">{isNepali ? 'समुदायको जानकारी महत्त्वपूर्ण छ' : 'COMMUNITY-LED INFORMATION'}</div><h2>{isNepali ? 'आफ्नो क्षेत्रको अवस्था साझा गर्नुहोस्।' : 'Your local knowledge matters.'}</h2><p>{isNepali ? 'अवलोकन साझा गर्नुहोस् वा समुदायसँग जोडिनुहोस्।' : 'Share an observation for review or connect with the community.'}</p></div>
+        <div className="landing-community-actions"><Link className="btn btn-primary" to={isAuthenticated ? '/report' : '/login'}>{isNepali ? 'रिपोर्ट गर्नुहोस्' : 'Report flooding'} <ArrowRight size={17} /></Link><Link className="btn btn-secondary" to="/chat">{isNepali ? 'समुदाय च्याट' : 'Join the community chat'}</Link></div>
+      </section>
+
+      <footer className="landing-footer">
+        <div>{isNepali ? 'नेपाल बाढी सचेतना · बाढी सूचना र समुदायको अवलोकन' : 'Nepal Flood Alert · Flood information and community observations'}</div>
+        <div className="landing-footer-credit">{isNepali ? 'HWBT टोलीद्वारा एप' : 'App by HWBT team'}</div>
+      </footer>
     </main>
   )
 }
