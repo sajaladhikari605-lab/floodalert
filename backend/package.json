@@ -1,12 +1,14 @@
+
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Nepal Flood Alert Backend",
+  "main": "app.js",
   "scripts": {
     "test": "node --test",
     "seed:demo:narayani": "node scripts/seedNarayaniDemo.js",
-    "start": "nodemon app.js"
+    "start": "node app.js",
+    "dev": "nodemon app.js"
   },
   "keywords": [],
   "author": "",
