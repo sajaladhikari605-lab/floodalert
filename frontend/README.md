@@ -1,16 +1,99 @@
-# React + Vite
+# Nepal Flood Alert Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + Vite frontend and Capacitor Android app.
 
-Currently, two official plugins are available:
+## API and Socket.IO URLs
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The frontend requires both `VITE_API_URL` and `VITE_SOCKET_URL`. These are public server addresses, not credentials. Do not put MongoDB URLs, JWT secrets, email passwords, or other secrets in frontend variables.
 
-## React Compiler
+For a browser on the same computer as a backend using the default port:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```env
+VITE_API_URL=http://localhost:3000/api
+VITE_SOCKET_URL=http://localhost:3000
+```
 
-## Expanding the Oxlint configuration
+For an Android phone on the same Wi-Fi, use the computer's LAN IPv4 address and the backend's actual `PORT`. In this checkout, `backend/.env` uses port `5000` and the frontend `.env` is set to:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+```env
+VITE_API_URL=http://192.168.1.76:5000/api
+VITE_SOCKET_URL=http://192.168.1.76:5000
+```
+
+Replace `192.168.1.76` with the computer's current Wi-Fi IPv4 address if it changes. On Windows, find it with `ipconfig`. `localhost` inside the Android app means the phone itself, not the computer.
+
+Copy `.env.example` to `.env` if you need a starting point. Vite reads these variables when it starts or builds, so restart the Vite server or rebuild the app after changing them.
+
+## Local development
+
+Start MongoDB and the backend in one terminal:
+
+```powershell
+cd backend
+npm start
+```
+
+Start Vite in another terminal:
+
+```powershell
+cd frontend
+npm run dev
+```
+
+The backend's `/health` endpoint reports server and MongoDB status. For a phone to reach the backend, both devices must be on the same network and Windows Firewall must permit inbound connections to the backend port on the private network.
+
+## Build a local Android debug APK
+
+The debug Android manifest permits cleartext HTTP for local-LAN testing. The release manifest does not; production builds must use HTTPS.
+
+```powershell
+cd frontend
+npm run build -- --mode development
+npx cap sync android
+cd android
+.\gradlew.bat assembleDebug
+```
+
+The APK is written under `android/app/build/outputs/apk/debug/`. Install that debug APK on a phone connected to the same Wi-Fi as the backend computer.
+
+## Vercel and Render production settings
+
+Set these frontend environment variables in Vercel before building. Replace the example host with the HTTPS URL Render gives your backend:
+
+```env
+VITE_API_URL=https://your-render-service.onrender.com/api
+VITE_SOCKET_URL=https://your-render-service.onrender.com
+```
+
+Set these backend environment variables in Render:
+
+```env
+NODE_ENV=production
+CORS_ORIGINS=https://your-project.vercel.app
+```
+
+Add your Vercel custom domain to `CORS_ORIGINS` too, if you use one. Render supplies `PORT` automatically. Keep MongoDB, JWT, and email credentials only in Render's backend environment variables. Build the Android release with the same HTTPS `VITE_` values; do not use the local HTTP values for a release APK.
+
+To build a production Android release locally, provide the real Render URL in the current PowerShell session before building:
+
+```powershell
+$env:VITE_API_URL = "https://your-render-service.onrender.com/api"
+$env:VITE_SOCKET_URL = "https://your-render-service.onrender.com"
+npm run build
+npx cap sync android
+cd android
+.\gradlew.bat assembleRelease
+```
+
+Configure an Android signing key before distributing a release APK.
+
+## Android connectivity checklist
+
+- The Android manifest includes `android.permission.INTERNET`.
+- A debug APK permits cleartext HTTP so it can contact a local-LAN backend. Release builds disable cleartext traffic.
+- The Capacitor Android WebView origin is allowed by backend CORS; the backend also allows the local Vite development origins.
+- Production Vercel-to-Render requests use HTTPS, avoiding mixed content.
+- Keep the API and Socket.IO host and port pointed at the same backend service unless they are intentionally deployed separately.
+- Offline chat messages remain in IndexedDB and synchronize after the phone reconnects to the backend.
+
+If you change the API URL, rebuild the web assets and run `npx cap sync android` before rebuilding or reinstalling the APK.

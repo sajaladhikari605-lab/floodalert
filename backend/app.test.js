@@ -14,8 +14,29 @@ test('health and unknown-route responses are safe and API responses are not cach
   const health = await healthResponse.json();
   assert.equal(healthResponse.status, 503);
   assert.equal(health.status, 'unavailable');
+  assert.equal(health.server, 'running');
   assert.equal(health.database, 'disconnected');
   assert.equal(JSON.stringify(health).includes('MONGO_URI'), false);
+
+  const viteCorsResponse = await fetch(`${baseUrl}/health`, {
+    headers: { Origin: 'http://localhost:5173' },
+  });
+  assert.equal(viteCorsResponse.headers.get('access-control-allow-origin'), 'http://localhost:5173');
+
+  const capacitorCorsResponse = await fetch(`${baseUrl}/health`, {
+    headers: { Origin: 'http://localhost' },
+  });
+  assert.equal(capacitorCorsResponse.headers.get('access-control-allow-origin'), 'http://localhost');
+
+  const androidWebViewCorsResponse = await fetch(`${baseUrl}/health`, {
+    headers: { Origin: 'https://localhost' },
+  });
+  assert.equal(androidWebViewCorsResponse.headers.get('access-control-allow-origin'), 'https://localhost');
+
+  const untrustedCorsResponse = await fetch(`${baseUrl}/health`, {
+    headers: { Origin: 'https://untrusted.example' },
+  });
+  assert.equal(untrustedCorsResponse.headers.get('access-control-allow-origin'), null);
 
   const missingResponse = await fetch(`${baseUrl}/api/not-a-route`);
   assert.equal(missingResponse.status, 404);

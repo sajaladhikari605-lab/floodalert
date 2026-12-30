@@ -8,7 +8,7 @@ export default function useSocket({ allowGuest = false } = {}) {
 
   useEffect(() => {
     if (!token && !allowGuest) return
-    const socket = io(import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000', {
+    const socket = io(import.meta.env.VITE_SOCKET_URL, {
       auth: token ? { token } : {},
       transports: ['websocket', 'polling'],
     })

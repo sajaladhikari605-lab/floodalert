@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Nepal Flood Alert</string>
+    <string name="title_activity_main">Nepal Flood Alert</string>
+    <string name="package_name">com.hwbt.floodalert</string>
+    <string name="custom_url_scheme">com.hwbt.floodalert</string>
+</resources>

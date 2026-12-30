@@ -22,10 +22,22 @@ const {
 } = require('./src/services/realtimeNotificationService');
 
 // middlewares
-const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173')
+const developmentOrigins = process.env.NODE_ENV === 'production'
+    ? []
+    : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+const capacitorOrigins = ['http://localhost', 'https://localhost', 'capacitor://localhost'];
+const configuredOrigins = (process.env.CORS_ORIGINS || '')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+if (process.env.NODE_ENV === 'production' && configuredOrigins.length === 0) {
+    throw new Error('CORS_ORIGINS must include the deployed frontend origin in production');
+}
+const allowedOrigins = [...new Set([
+    ...developmentOrigins,
+    ...capacitorOrigins,
+    ...configuredOrigins,
+])];
 
 app.use(helmet());
 app.use(requestLogger);
@@ -67,6 +79,7 @@ app.get('/health', (req, res) => {
     const databaseReady = mongoose.connection.readyState === 1;
     return res.status(databaseReady ? 200 : 503).json({
         status: databaseReady ? 'ok' : 'unavailable',
+        server: 'running',
         database: databaseReady ? 'connected' : 'disconnected',
         serverTime: new Date(),
     });
@@ -83,8 +96,8 @@ const startServer = async () => {
     const io = createSocketServer(server, allowedOrigins);
     setSocketServer(io);
     const stopFloodDataScheduler = startFloodDataScheduler();
-    server.listen(PORT, () => {
-        console.log(`Server is running on port ${PORT}`);
+    server.listen(PORT, '0.0.0.0', () => {
+        console.log(`Server is listening on 0.0.0.0:${PORT}`);
     });
 
     const shutdown = () => {

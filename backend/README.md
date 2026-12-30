@@ -10,7 +10,11 @@ CommonJS Express/Mongoose backend for a Nepal-focused flood alert MVP. Real meas
 4. Run tests with `npm test`.
 5. Start the backend with `npm start` (development) or `node app.js`.
 
-`GET /health` reports whether MongoDB is connected. It never returns connection details.
+The backend listens on `PORT` (default `3000`) and binds to `0.0.0.0` so other devices on the LAN can reach it. The Android app must use the computer's LAN IPv4 address, not `localhost`, for API and Socket.IO URLs. Keep the port in both URLs aligned with `PORT`.
+
+In development, Vite and the default Capacitor origins are allowed. In production, set `CORS_ORIGINS` to the exact Vercel site origin. The backend also allows Capacitor's local WebView origins (`https://localhost`, `http://localhost`, and `capacitor://localhost`) for the mobile app. Separate configured origins with commas; do not use `*`.
+
+`GET /health` reports server and MongoDB status. It never returns connection details.
 
 ## Flood data configuration
 
@@ -30,7 +34,7 @@ For a local-only demonstration, set `FLOOD_DATA_MODE=simulation`, configure synt
 - Public monitored-location discovery: `GET /api/locations` and `GET /api/locations/:locationId`
 - User reports and offline report upload: `POST /api/reports` and `POST /api/reports/sync`
 - User SOS: `POST /api/reports/sos` with current coordinates, `GET /api/reports/sos/active`, and authenticated location updates at `PUT /api/reports/sos/:reportId/location`; users or admins can resolve active SOS reports
-- One shared emergency chat for guests, authenticated users, and admins, with ordered retrieval, offline upload, and rate-limited guest posting: `/api/chat`
+- One shared emergency chat for authenticated users and admins, with ordered retrieval and offline upload: `/api/chat`
 - Location-specific email preferences and push subscription registration: `/api/notifications/locations`
 - Admin overview/users/locations/reports/readings/alerts/audit activity and delivery status: `/api/admin`
 - Publish an administrator-issued public flood alert: `POST /api/admin/alerts` (admin role required)
@@ -39,7 +43,7 @@ Alert responses include server timestamps and an incremental `meta.syncCursor`; 
 Reports can identify a saved location, a coordinate pair, or a district/province. District-level reports intentionally have no precise map coordinates.
 SOS reports appear in the admin reports list. While an SOS is active, the user's browser shares location updates with authenticated admins over the private `admins` Socket.IO room; the user can end sharing by resolving the SOS. Browser geolocation permission and an internet connection are required for live updates.
 
-Chat clients should keep unsent messages in IndexedDB with a stable UUID `clientMessageId`, then submit them through `/api/chat/sync` once connected. Guest messages include a stable guest UUID and optional display name; they do not create user accounts. The shared room is visible to everyone, so guests should not post phone numbers, addresses, or other private information. Reports remain authenticated and are reviewed by administrators. Socket.IO broadcasts new messages to all connected chat clients. Devices that are fully disconnected from the internet need a separate local-network or peer-to-peer transport.
+Signed-in chat clients should keep unsent messages in IndexedDB with a stable UUID `clientMessageId`, then submit them through `/api/chat/sync` once connected. The shared room is visible to authenticated users; chat API requests and Socket.IO chat delivery require authentication. Reports remain authenticated and are reviewed by administrators. Devices that are fully disconnected from the internet need a separate local-network or peer-to-peer transport.
 
 ## Admin bootstrap
 
@@ -55,7 +59,7 @@ Alert emails are sent only to verified users who subscribed to that location; ea
 
 ## Production checklist
 
-- Set `NODE_ENV=production`; use HTTPS at the reverse proxy and restrict `CORS_ORIGINS` to the deployed frontend.
+- Set `NODE_ENV=production`; set `CORS_ORIGINS` to the exact Vercel origin (for example, `https://your-project.vercel.app`). The backend allows the Capacitor WebView origins needed by Android. Render supplies `PORT`; do not hardcode a different port. Use HTTPS for production API and Socket.IO traffic.
 - Use a managed MongoDB deployment with authentication, network restrictions, backups, and the model indexes created before serving traffic.
 - Use a high-entropy JWT secret and dedicated SMTP credentials; never commit `.env`.
 - Configure an actual trusted proxy hop count in Express if deployed behind a reverse proxy, and use a shared rate-limit store when running multiple backend instances.
