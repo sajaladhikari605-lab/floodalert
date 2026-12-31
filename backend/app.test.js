@@ -1,6 +1,39 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const app = require('./app');
+
+test('production starts and accepts CORS requests when no origins are configured', () => {
+  const script = `
+    const app = require('./app');
+    const server = app.listen(0, '127.0.0.1', async () => {
+      try {
+        const response = await fetch(
+          'http://127.0.0.1:' + server.address().port + '/health',
+          { headers: { Origin: 'https://frontend.example' } }
+        );
+        if (
+          response.headers.get('access-control-allow-origin')
+          !== 'https://frontend.example'
+        ) {
+          process.exitCode = 1;
+        }
+      } catch (error) {
+        console.error(error);
+        process.exitCode = 1;
+      } finally {
+        server.close();
+      }
+    });
+  `;
+  const result = spawnSync(process.execPath, ['-e', script], {
+    cwd: __dirname,
+    env: { ...process.env, NODE_ENV: 'production', CORS_ORIGINS: '' },
+    encoding: 'utf8',
+  });
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+});
 
 test('health and unknown-route responses are safe and API responses are not cacheable', async (context) => {
   const server = app.listen(0, '127.0.0.1');

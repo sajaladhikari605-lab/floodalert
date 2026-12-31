@@ -58,12 +58,14 @@ const configuredOrigins = (process.env.CORS_ORIGINS || '')
     .map(origin => origin.trim())
     .filter(Boolean);
 
-if (
+const allowAnyOrigin = (
     process.env.NODE_ENV === 'production' &&
     configuredOrigins.length === 0
-) {
-    throw new Error(
-        'CORS_ORIGINS is required in production. Configure it in Render.'
+);
+
+if (allowAnyOrigin) {
+    console.warn(
+        'CORS_ORIGINS is not configured; allowing requests from any origin.'
     );
 }
 
@@ -90,7 +92,7 @@ app.use((req, res, next) => {
 // CORS middleware
 app.use(cors({
     origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (!origin || allowAnyOrigin || allowedOrigins.includes(origin)) {
             return callback(null, true);
         }
 
@@ -158,7 +160,10 @@ const startServer = async () => {
         server = http.createServer(app);
 
         // Initialize Socket.IO
-        io = createSocketServer(server, allowedOrigins);
+        io = createSocketServer(
+            server,
+            allowAnyOrigin ? true : allowedOrigins
+        );
         setSocketServer(io);
 
         // Start flood monitoring scheduler

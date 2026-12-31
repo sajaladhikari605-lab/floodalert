@@ -12,7 +12,7 @@ CommonJS Express/Mongoose backend for a Nepal-focused flood alert MVP. Real meas
 
 The backend listens on `PORT` (default `3000`) and binds to `0.0.0.0` so other devices on the LAN can reach it. The Android app must use the computer's LAN IPv4 address, not `localhost`, for API and Socket.IO URLs. Keep the port in both URLs aligned with `PORT`.
 
-In development, Vite and the default Capacitor origins are allowed. In production, set `CORS_ORIGINS` to the exact Vercel site origin. The backend also allows Capacitor's local WebView origins (`https://localhost`, `http://localhost`, and `capacitor://localhost`) for the mobile app. Separate configured origins with commas; do not use `*`.
+In development, Vite and the default Capacitor origins are allowed. In production, set `CORS_ORIGINS` to the exact Vercel site origin. If it is missing, the server starts and allows requests from any origin. The backend also allows Capacitor's local WebView origins (`https://localhost`, `http://localhost`, and `capacitor://localhost`) for the mobile app. Separate configured origins with commas; do not use `*`.
 
 `GET /health` reports server and MongoDB status. It never returns connection details.
 
@@ -59,7 +59,7 @@ Alert emails are sent only to verified users who subscribed to that location; ea
 
 ## Production checklist
 
-- Set `NODE_ENV=production`; set `CORS_ORIGINS` to the exact Vercel origin (for example, `https://your-project.vercel.app`). The backend allows the Capacitor WebView origins needed by Android. Render supplies `PORT`; do not hardcode a different port. Use HTTPS for production API and Socket.IO traffic.
+- Set `NODE_ENV=production`; set `CORS_ORIGINS` to the exact Vercel origin (for example, `https://your-project.vercel.app`). Without it, the backend allows all origins. The backend allows the Capacitor WebView origins needed by Android. Render supplies `PORT`; do not hardcode a different port. Use HTTPS for production API and Socket.IO traffic.
 - Use a managed MongoDB deployment with authentication, network restrictions, backups, and the model indexes created before serving traffic.
 - Use a high-entropy JWT secret and dedicated SMTP credentials; never commit `.env`.
 - Configure an actual trusted proxy hop count in Express if deployed behind a reverse proxy, and use a shared rate-limit store when running multiple backend instances.
