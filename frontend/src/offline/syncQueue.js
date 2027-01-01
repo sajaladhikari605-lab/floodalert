@@ -1,6 +1,7 @@
 import { db } from './db'
 import { reportService } from '../services/reportService'
 import { chatService } from '../services/chatService'
+import { getOfflinePeerId } from '../services/offlineChatService'
 
 const assertEveryItemSynced = (items, results, idField, itemType) => {
   if (!Array.isArray(results)) {
@@ -33,8 +34,24 @@ export async function synchronizeOfflineData() {
     )))
   }
 
-  const chatItems = await db.chatMessages.where('syncStatus').equals('pending').toArray()
+  const chatItems = (await db.chatMessages.where('syncStatus').equals('pending').toArray())
+    .filter((message) => !message.senderDeviceId || message.senderDeviceId === getOfflinePeerId())
   if (chatItems.length) {
+    const offlineRoomIds = [...new Set(chatItems
+      .map((message) => message.conversationId)
+      .filter((conversationId) => conversationId.startsWith('offline-room-')))]
+    if (offlineRoomIds.length) {
+      const { data: conversationData } = await chatService.conversations({ limit: 1 })
+      const publicRoom = (conversationData.conversations || conversationData.data || [])
+        .find((conversation) => conversation.type === 'public')
+      if (!publicRoom?._id) throw new Error('The shared chat room is not available for offline-message synchronization.')
+      await Promise.all(offlineRoomIds.map((roomId) => (
+        db.chatMessages.where('conversationId').equals(roomId).modify({ conversationId: publicRoom._id })
+      )))
+      chatItems.forEach((message) => {
+        if (offlineRoomIds.includes(message.conversationId)) message.conversationId = publicRoom._id
+      })
+    }
     const messages = chatItems.map((message) => ({
       conversationId: message.conversationId,
       clientMessageId: message.clientMessageId,

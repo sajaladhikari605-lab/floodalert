@@ -13,12 +13,17 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!token) return
     authService.me()
-      .then(({ data }) => setUser(data.user))
-      .catch(() => {
-        setToken(null)
-        setUser(null)
-        localStorage.removeItem('flood_token')
-        localStorage.removeItem('flood_user')
+      .then(({ data }) => {
+        setUser(data.user)
+        localStorage.setItem('flood_user', JSON.stringify(data.user))
+      })
+      .catch((error) => {
+        if (error.response?.status === 401) {
+          setToken(null)
+          setUser(null)
+          localStorage.removeItem('flood_token')
+          localStorage.removeItem('flood_user')
+        }
       })
       .finally(() => setLoading(false))
   }, [token])

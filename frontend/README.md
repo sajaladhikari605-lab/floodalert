@@ -97,3 +97,9 @@ Configure an Android signing key before distributing a release APK.
 - Offline chat messages remain in IndexedDB and synchronize after the phone reconnects to the backend.
 
 If you change the API URL, rebuild the web assets and run `npx cap sync android` before rebuilding or reinstalling the APK.
+
+## Nearby offline chat
+
+The Android app supports chat without internet using Wi-Fi Direct. One phone taps **Start group**; other phones tap **Find nearby chats** and join the host. Enable Wi-Fi and grant the nearby-device permission when prompted. Keep the app open on the host while the group is chatting. This is a local group relay, not Bluetooth mesh, and it is not available in the browser/PWA.
+
+Messages are stored on each phone. Sign in while online first; an unreachable backend no longer clears the saved session. When a phone reconnects to the backend, messages authored on that phone synchronize into the shared emergency chat; messages received from other phones are not re-submitted as if they were authored locally. Build and install a fresh Android APK after changing the native plugin or permissions.
